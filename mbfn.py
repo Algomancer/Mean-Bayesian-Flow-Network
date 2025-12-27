@@ -209,7 +209,7 @@ if __name__ == '__main__':
     
     # Training
     epochs = 30
-    cfg_scale = 1.5
+    cfg_scale = 1.0
     history = []
     
     for epoch in range(1, epochs + 1):
