@@ -88,13 +88,13 @@ class BFNNet(nn.Module):
         return self.out_proj(self.out_norm(h)).reshape(B, self.D, self.K)
 
 
-def get_belief(x, t, K, beta_1):
+def get_belief(x, t, K, beta_1, base_noise=0.1):
     """Noisy belief at time t"""
     beta = beta_1 * t.pow(2)
     e_x = F.one_hot(x, K).float()
     mean = beta.view(-1, 1, 1) * (K * e_x - 1)
     std = (beta * K).sqrt().view(-1, 1, 1)
-    y = mean + std * torch.randn_like(mean)
+    y = mean + std * torch.randn_like(mean) + torch.randn_like(mean) * base_noise
     return F.softmax(y, dim=-1)
 
 
@@ -146,14 +146,14 @@ def loss_fn(net, x, c, K=2, beta_1=3.0, cfg_dropout=0.5):
 
 
 @torch.no_grad()
-def sample(net, n, D=784, K=2, beta_1=3.0, c=None, n_steps=1, cfg_scale=2.0, device='cuda'):
+def sample(net, n, D=784, K=2, beta_1=3.0, c=None, n_steps=1, cfg_scale=2.0, device='cuda', base_noise=0.1):
     """Sample with CFG"""
     net.eval()
     
     if c is None:
         c = torch.randint(0, net.num_classes, (n,), device=device)
     
-    theta = F.softmax(torch.randn(n, D, K, device=device) * 0.5, dim=-1)
+    theta = F.softmax(torch.randn(n, D, K, device=device) * base_noise, dim=-1)
     
     if n_steps == 1:
         t = torch.zeros(n, device=device)
